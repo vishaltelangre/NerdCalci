@@ -154,6 +154,19 @@ class LockFeatureTest {
     }
 
     @Test
+    fun `locked file is not modified by recalculateFile`() = runTest {
+        val fileId = 1L
+        fakeDao.insertFile(FileEntity(id = fileId, name = "LockedFile", isLocked = true))
+        fakeDao.insertLine(LineEntity(id = 10L, fileId = fileId, expression = "1+1", result = "2", sortOrder = 0, version = 1))
+
+        viewModel.recalculateFile(fileId)
+
+        val lines = fakeDao.getLinesForFileSync(fileId)
+        assertEquals(1, lines.size)
+        assertEquals(1, lines[0].version)
+    }
+
+    @Test
     fun `temporary scratchpad cannot be locked`() = runTest {
         val fileId = 10L
         fakeDao.insertFile(FileEntity(id = fileId, name = "Scratchpad", isTemporary = true))

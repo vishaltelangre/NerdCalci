@@ -956,6 +956,7 @@ class CalculatorViewModel(
     fun recalculateFile(fileId: Long, rationalMode: Boolean? = null) {
         viewModelScope.launch(ioDispatcher) {
             calculationMutex.withLock {
+                if (isFileLocked(fileId)) return@withLock
                 val allLines = dao.getLinesForFileSync(fileId)
                 val effectiveRationalMode = rationalMode ?: _rationalMode.value
                 val effectiveDateFormat = getResolvedDateFormat()

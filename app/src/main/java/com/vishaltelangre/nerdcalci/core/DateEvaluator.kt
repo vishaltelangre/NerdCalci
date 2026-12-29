@@ -121,8 +121,11 @@ object DateEvaluator {
                 // OR when the end operand is a plain date (so "through tomorrow"
                 // includes all of tomorrow). For precise DateTime endpoints, we
                 // do NOT pad the end instant.
-                val endInstant = if (inclusive && (projectionUnit.lowercase() in setOf("d", "day", "days") || to is DateTimeResult.Date))
-                    rawEndInstant.plusSeconds(86400L) else rawEndInstant
+                val endInstant = when {
+                    inclusive && to is DateTimeResult.Date -> to.date.plusDays(1).atStartOfDay(systemZone).toInstant()
+                    inclusive && projectionUnit.lowercase() in setOf("d", "day", "days") -> rawEndInstant.plusSeconds(86400L)
+                    else -> rawEndInstant
+                }
 
                 val duration = java.time.Duration.between(startInstant, endInstant)
                 val totalSeconds = BigDecimal.valueOf(duration.seconds).add(BigDecimal.valueOf(duration.nano.toLong(), 9))

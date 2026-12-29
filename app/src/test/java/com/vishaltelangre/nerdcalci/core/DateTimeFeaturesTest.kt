@@ -236,6 +236,23 @@ class DateTimeFeaturesTest {
     }
 
     @Test
+    fun `through a plain date ends at the following local midnight`() {
+        val original = java.util.TimeZone.getDefault()
+        try {
+            java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("America/New_York"))
+            testCalculate(
+                "datetime(2024, 3, 10, 0, 0, 0) through date(2024, 3, 10) in hours",
+                "datetime(2024, 11, 3, 0, 0, 0) through date(2024, 11, 3) in hours"
+            ) { results ->
+                assertEquals("23 h", results[0].result)
+                assertEquals("25 h", results[1].result)
+            }
+        } finally {
+            java.util.TimeZone.setDefault(original)
+        }
+    }
+
+    @Test
     fun `inclusive logic for dates vs datetimes`() = testCalculate(
         "datetime(2024, 1, 1, 12, 0, 0) through datetime(2024, 1, 2, 12, 0, 0) in hours", // [0] datetimes, no padding -> 24h
         "date(2024, 1, 1) through date(2024, 1, 1) in hours",                           // [1] date through same date -> 24h (padding applied)

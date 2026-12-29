@@ -205,6 +205,33 @@ class DateTimeFeaturesTest {
     }
 
     @Test
+    fun `a clock change earlier in the day does not affect an overnight interval`() {
+        val zone = ZoneId.of("America/New_York")
+        fun interval(month: Int, day: Int): DateTimeDelta {
+            val start = ZonedDateTime.of(2024, month, day, 23, 0, 0, 0, zone)
+            val from = DateTimeResult.DateTime(start)
+            val to = DateTimeResult.DateTime(start.plusHours(2))
+            return (DateEvaluator.interval(from, to) as DateTimeResult.Duration).delta
+        }
+
+        assertEquals(DateTimeDelta(hours = 2), interval(3, 10))
+        assertEquals(DateTimeDelta(hours = 2), interval(11, 3))
+    }
+
+    @Test
+    fun `a skipped date can require backing up more than one calendar day`() {
+        val zone = ZoneId.of("Pacific/Apia")
+        val from = DateTimeResult.DateTime(ZonedDateTime.of(2011, 11, 30, 23, 0, 0, 0, zone))
+        val to = DateTimeResult.DateTime(ZonedDateTime.of(2011, 12, 31, 1, 0, 0, 0, zone))
+
+        val forward = (DateEvaluator.interval(from, to) as DateTimeResult.Duration).delta
+        val backward = (DateEvaluator.interval(to, from) as DateTimeResult.Duration).delta
+        assertEquals("4 wk 1 d 2 h", forward.format())
+        assertEquals(DateTimeDelta(weeks = 4, days = 1, hours = 2), forward)
+        assertEquals(forward.negate(), backward)
+    }
+
+    @Test
     fun `datetime-to-datetime interval preserves time components`() = testCalculate(
         "datetimeZ(2024, 1, 1, 10, 0, 0, \"UTC\") to datetimeZ(2024, 1, 1, 12, 30, 0, \"UTC\")", // [0] same day, 2h 30min apart
         "datetimeZ(2024, 1, 1, 23, 0, 0, \"UTC\") to datetimeZ(2024, 1, 2, 1, 0, 0, \"UTC\")",  // [1] crosses midnight, 2h
@@ -233,6 +260,23 @@ class DateTimeFeaturesTest {
         // Feb 14 18:32 to May 3 14:49:09
         // 45y 2m 18d 20h 17min 9s
         assertEquals("45 y 2 mo 18 d 20 h 17 min 9 s", results[0].result)
+    }
+
+    @Test
+    fun `through a plain date ends at the following local midnight`() {
+        val original = java.util.TimeZone.getDefault()
+        try {
+            java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("America/New_York"))
+            testCalculate(
+                "datetime(2024, 3, 10, 0, 0, 0) through date(2024, 3, 10) in hours",
+                "datetime(2024, 11, 3, 0, 0, 0) through date(2024, 11, 3) in hours"
+            ) { results ->
+                assertEquals("23 h", results[0].result)
+                assertEquals("25 h", results[1].result)
+            }
+        } finally {
+            java.util.TimeZone.setDefault(original)
+        }
     }
 
     @Test

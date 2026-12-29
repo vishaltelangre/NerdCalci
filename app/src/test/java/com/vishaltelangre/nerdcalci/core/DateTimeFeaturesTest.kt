@@ -205,6 +205,20 @@ class DateTimeFeaturesTest {
     }
 
     @Test
+    fun `a clock change earlier in the day does not affect an overnight interval`() {
+        val zone = ZoneId.of("America/New_York")
+        fun interval(month: Int, day: Int): DateTimeDelta {
+            val start = ZonedDateTime.of(2024, month, day, 23, 0, 0, 0, zone)
+            val from = DateTimeResult.DateTime(start)
+            val to = DateTimeResult.DateTime(start.plusHours(2))
+            return (DateEvaluator.interval(from, to) as DateTimeResult.Duration).delta
+        }
+
+        assertEquals(DateTimeDelta(hours = 2), interval(3, 10))
+        assertEquals(DateTimeDelta(hours = 2), interval(11, 3))
+    }
+
+    @Test
     fun `datetime-to-datetime interval preserves time components`() = testCalculate(
         "datetimeZ(2024, 1, 1, 10, 0, 0, \"UTC\") to datetimeZ(2024, 1, 1, 12, 30, 0, \"UTC\")", // [0] same day, 2h 30min apart
         "datetimeZ(2024, 1, 1, 23, 0, 0, \"UTC\") to datetimeZ(2024, 1, 2, 1, 0, 0, \"UTC\")",  // [1] crosses midnight, 2h

@@ -171,27 +171,23 @@ object DateEvaluator {
             val isBackward = if (absolute) false else naturalOrder
             val (startZdt, endZdt) = if (naturalOrder) toZdt to fromZdt else fromZdt to toZdt
 
-            val startOfEndDate = endZdt.toLocalDate().atStartOfDay(endZdt.zone)
-            val timeDuration = java.time.Duration.between(startOfEndDate, endZdt)
-            val extraSeconds = timeDuration.seconds  // seconds into the end day
-            val startTimeSeconds = java.time.Duration.between(
-                startZdt.toLocalDate().atStartOfDay(startZdt.zone), startZdt
-            ).seconds
-
-            // Net elapsed seconds = seconds into end day minus seconds into start day.
-            val netSeconds = extraSeconds - startTimeSeconds
+            fun secondsAfterDays(days: Long): Long {
+                // In one zone, count the elapsed time after advancing by whole calendar days.
+                // Comparisons between different zones intentionally compare their local clocks.
+                return if (startZdt.zone == endZdt.zone) {
+                    Duration.between(startZdt.plusDays(days), endZdt).seconds
+                } else {
+                    Duration.between(startZdt.toLocalDateTime().plusDays(days), endZdt.toLocalDateTime()).seconds
+                }
+            }
 
             var totalDays = ChronoUnit.DAYS.between(startZdt.toLocalDate(), endZdt.toLocalDate())
-            var remainingSeconds = netSeconds
-
-            // Adjust the calendar boundary if the time part makes the last day incomplete.
-            val adjustedEndDate = if (remainingSeconds < 0) {
+            var remainingSeconds = secondsAfterDays(totalDays)
+            if (remainingSeconds < 0) {
                 totalDays--
-                remainingSeconds += 86400L
-                endZdt.toLocalDate().minusDays(1)
-            } else {
-                endZdt.toLocalDate()
+                remainingSeconds = secondsAfterDays(totalDays)
             }
+            val adjustedEndDate = startZdt.toLocalDate().plusDays(totalDays)
 
             // Recalculate the period based on the adjusted date boundary.
             val period = Period.between(startZdt.toLocalDate(), adjustedEndDate)

@@ -219,6 +219,19 @@ class DateTimeFeaturesTest {
     }
 
     @Test
+    fun `a skipped date can require backing up more than one calendar day`() {
+        val zone = ZoneId.of("Pacific/Apia")
+        val from = DateTimeResult.DateTime(ZonedDateTime.of(2011, 11, 30, 23, 0, 0, 0, zone))
+        val to = DateTimeResult.DateTime(ZonedDateTime.of(2011, 12, 31, 1, 0, 0, 0, zone))
+
+        val forward = (DateEvaluator.interval(from, to) as DateTimeResult.Duration).delta
+        val backward = (DateEvaluator.interval(to, from) as DateTimeResult.Duration).delta
+        assertEquals("4 wk 1 d 2 h", forward.format())
+        assertEquals(DateTimeDelta(weeks = 4, days = 1, hours = 2), forward)
+        assertEquals(forward.negate(), backward)
+    }
+
+    @Test
     fun `datetime-to-datetime interval preserves time components`() = testCalculate(
         "datetimeZ(2024, 1, 1, 10, 0, 0, \"UTC\") to datetimeZ(2024, 1, 1, 12, 30, 0, \"UTC\")", // [0] same day, 2h 30min apart
         "datetimeZ(2024, 1, 1, 23, 0, 0, \"UTC\") to datetimeZ(2024, 1, 2, 1, 0, 0, \"UTC\")",  // [1] crosses midnight, 2h

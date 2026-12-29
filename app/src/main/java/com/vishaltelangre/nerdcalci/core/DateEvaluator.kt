@@ -183,7 +183,7 @@ object DateEvaluator {
 
             var totalDays = ChronoUnit.DAYS.between(startZdt.toLocalDate(), endZdt.toLocalDate())
             var remainingSeconds = secondsAfterDays(totalDays)
-            if (remainingSeconds < 0) {
+            while (remainingSeconds < 0) {
                 totalDays--
                 remainingSeconds = secondsAfterDays(totalDays)
             }
